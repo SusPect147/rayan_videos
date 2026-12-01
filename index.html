@@ -65,6 +65,8 @@ button:disabled{opacity:.45;cursor:default}
 textarea,input[type=text],input[type=number],select{width:100%;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;min-width:0;transition:border-color .15s,box-shadow .15s}
 textarea:focus,input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
 textarea{resize:vertical;min-height:46px;font-size:15px}
+/* поля, где пишется текст сообщений, — тем же шрифтом, что и в видео */
+textarea[data-k="text"],#addTxt{font-family:var(--msg-font,inherit);font-size:16px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:500;color:var(--mut);flex:1;min-width:110px}
 label.f.xs{flex:0 0 84px;min-width:0}
 label.c{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--fg);cursor:pointer}
@@ -468,10 +470,11 @@ function drawWall(c,W,H,t,tl,th){
   c.globalCompositeOperation='source-over';c.globalAlpha=w.alpha*.12;c.fillRect(0,0,W,H);c.restore();}}
 
 /* ---------- сообщения (стиль Telegram Android) ---------- */
-let MF='400 22px ',LH=28;
+let MF='400 22px ',LH=28,FS=22;
 let fontKey='';
 function applyFont(){const d=S.design||{};const fk=FONTS[d.font]?d.font:'roboto';const fs=Math.max(16,Math.min(30,+d.fsize||22));
- FONT=FONTS[fk].f+FTAIL;MF='400 '+fs+'px ';LH=Math.round(fs*1.28);
+ FONT=FONTS[fk].f+FTAIL;MF='400 '+fs+'px ';LH=Math.round(fs*1.28);FS=fs;
+ if(document.documentElement.dataset.mf!==fk){document.documentElement.dataset.mf=fk;document.documentElement.style.setProperty('--msg-font',FONT);}
  if(fontKey!==fk){fontKey=fk;if(document.fonts&&fk!=='system')Promise.all(['400','500','700'].map(w=>document.fonts.load(w+' 22px '+FONTS[fk].f,'АаZz09'))).then(()=>redrawSoon()).catch(()=>{});}}
 const PHONE=new Path2D('M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z');
 const SEND=new Path2D('M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z');
@@ -483,7 +486,7 @@ function measure(c,m,W){
   const inf=infoOf(g.gift);if(!inf)ensureGift(g.gift);
   const rows=[['Модель',g.model],['Фон',g.backdrop],['Узор',g.symbol]].filter(r=>r[1]);
   const svc=svcText(g);const lastB=rows.length?274+(rows.length-1)*30:238;const ch=lastB+22+44+18;
-  return{w:cw,ch,h:(svc?44:0)+ch+12,rows,g,svc,center:true};}
+  const gs=giftScale();return{w:cw,ch,gs,h:(svc?44:0)+Math.round((ch+12)*gs),rows,g,svc,center:true};}
  if(m.type==='gifts'){
   const w=Math.min(W*0.8,450);const picks=(m.picks||[]).slice(0,4);const n=Math.max(1,picks.length);const gap=6;const tw=(w-12-gap*(n-1))/n;
   c.font=MF+FONT;const cap=m.text?wrap(c,m.text,w-28):[];
@@ -558,6 +561,7 @@ function paintGift(c,me,y,W,age,th){
  const g=me.g,B=bdOf(g);const w=me.w,fw=w+12,fx=(W-fw)/2;let yy=y;const A0=c.globalAlpha;
  c.textBaseline='alphabetic';
  if(me.svc){c.font='500 18px '+FONT;const tw=Math.min(W-40,c.measureText(me.svc).width+30);c.fillStyle=th.chip;rr(c,(W-tw)/2,yy,tw,34,17);c.fill();c.fillStyle=th.chipT;c.textAlign='center';c.fillText(me.svc,W/2,yy+23);c.textAlign='left';yy+=44;}
+ c.save();const gs=me.gs||1;c.translate(W/2,yy);c.scale(gs,gs);c.translate(-W/2,-yy); // карточка целиком, пропорционально
  c.globalAlpha=A0*.65;c.fillStyle=th.chip;rr(c,fx,yy,fw,me.ch+12,28);c.fill();c.globalAlpha=A0;
  const x=fx+6,ty=yy+6,h=me.ch,cx=x+w/2,my=ty+20+80;
  c.save();rr(c,x,ty,w,h,22);c.clip();
@@ -585,7 +589,9 @@ function paintGift(c,me,y,W,age,th){
  const lastB=me.rows.length?ty+274+(me.rows.length-1)*30:ty+238;
  const bt=lastB+22,label=g.btn||'Посмотреть';c.font='500 19px '+FONT;const bw=c.measureText(label).width+60,bh=44;
  c.fillStyle='rgba(0,0,0,.16)';rr(c,cx-bw/2,bt,bw,bh,22);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(label,cx,bt+bh/2+1);
- c.restore();c.textAlign='left';c.textBaseline='alphabetic';}
+ c.restore();c.restore();c.textAlign='left';c.textBaseline='alphabetic';}
+/* размер NFT-карточки: в вертикальном 9:16 — 100%, в квадратном посте — меньше, чтобы не занимала весь кадр */
+function giftScale(){const v=S.design.cardScale;if(v&&v!=='auto')return Math.max(.5,Math.min(1,+v/100));return S.design.fmt==='story'?1:.72;}
 
 function avatar(c,x,y,r,peer){
  c.save();c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.clip();
@@ -666,10 +672,10 @@ function draw(c,t,W,H,tl){
   c.save();c.translate(ix+iw-30,ey);c.rotate(Math.PI/4);c.scale(1.05,1.05);c.translate(-12,-12);c.strokeStyle=th.barT;c.lineWidth=2;c.stroke(CLIP);c.restore();
   let typed='';const fx=ix+56,fw=iw-56-56;
   if(typing&&typing.m.from==='me'&&typing.m.type==='text'){const n=Math.floor((typing.m.text||'').length*Math.min(1,(t-typing.tt)/Math.max(.1,typing.typ*0.92)));typed=(typing.m.text||'').slice(0,n);}
-  c.font='400 21px '+FONT;c.textBaseline='middle';c.textAlign='left';
+  const ifs=FS-1,ch=Math.round(ifs*1.2);c.font='400 '+ifs+'px '+FONT;c.textBaseline='middle';c.textAlign='left'; // в Telegram текст в поле ввода того же размера, что и в сообщениях
   if(typed){c.fillStyle=th.pillT;let tt=typed;while(c.measureText(tt).width>fw&&tt.length>1)tt=tt.slice(1);c.fillText(tt,fx,ey+1);
-   if(Math.floor(t*2.2)%2===0){const w=c.measureText(tt).width;c.fillStyle=th.me;c.fillRect(fx+w+2,ey-13,2.2,26);}}
-  else{c.fillStyle=th.barT;c.fillText('Сообщение',fx,ey+1);if(typing&&typing.m.from==='me'&&Math.floor(t*2.2)%2===0){c.fillStyle=th.me;c.fillRect(fx-2,ey-13,2.2,26);}}
+   if(Math.floor(t*2.2)%2===0){const w=c.measureText(tt).width;c.fillStyle=th.me;c.fillRect(fx+w+2,ey-ch/2,2.2,ch);}}
+  else{c.fillStyle=th.barT;c.fillText('Сообщение',fx,ey+1);if(typing&&typing.m.from==='me'&&Math.floor(t*2.2)%2===0){c.fillStyle=th.me;c.fillRect(fx-2,ey-ch/2,2.2,ch);}}
   const sx=W-12-28,sy=ey;const sending=typing&&typing.m.from==='me';
   c.save();sh();c.fillStyle=sending?th.me:th.bar;c.beginPath();c.arc(sx,sy,28,0,Math.PI*2);c.fill();c.restore();
   if(sending){c.save();c.translate(sx+1,sy);c.translate(-12,-12);c.fillStyle='#fff';c.fill(SEND);c.restore();}
@@ -1003,9 +1009,11 @@ function renderDes(){const D=S.design,w=D.wall;
  <div class="hint">22 px — как на скриншоте Telegram. Шрифты встроены в программу и одинаково выглядят на любом компьютере.</div></div>
  <div class="card"><h3>${ic('sliders')}Детали чата</h3>
  <div class="row"><label class="f">Время у сообщений<input type="text" id="dt" value="${esc(D.time)}"></label><label class="f">Дата над перепиской<input type="text" id="dd" value="${esc(D.date||'')}" placeholder="Сегодня"></label>
+  <label class="f">Размер NFT-карточки<select id="dcs">${[['auto','Авто: '+(S.design.fmt==='story'?'100%':'72%')+' для этого формата'],['100','100%'],['90','90%'],['80','80%'],['72','72%'],['65','65%'],['60','60%']].map(([k,l])=>`<option value="${k}" ${String(D.cardScale||'auto')===k?'selected':''}>${l}</option>`).join('')}</select></label>
   <label class="f" style="flex:2">${'Конфетти при получении NFT'}<select id="dc">${[['tg','Как в чате Telegram (кружки и полоски)'],['stars','Со звёздами (как при открытии NFT)'],['off','Выключено']].map(([k,l])=>`<option value="${k}" ${(D.confetti||'off')===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
  <label class="c"><input type="checkbox" id="di" ${D.input!==false?'checked':''}> Поле ввода внизу (видно, как набирается текст)</label></div>`;
  const R=()=>{persist();renderDes();redraw();};
+ $('#dcs').onchange=e=>{snap();D.cardScale=e.target.value;R();};
  $('#dfont').onchange=e=>{snap();D.font=e.target.value;R();};
  $('#dfs').oninput=e=>{D.fsize=+e.target.value;$('#dfsv').textContent=D.fsize;persist();redraw();};$('#dfs').onchange=()=>snap();
  $('#dd').oninput=e=>{snap();D.date=e.target.value;persist();redraw();};$('#di').onchange=e=>{snap();D.input=e.target.checked;persist();redraw();};
@@ -1027,7 +1035,7 @@ function renderGen(){$('#p-gen').innerHTML=`<div class="card"><h3>${ic('film')}�
  <label class="f">Плавность<span class="seg" id="gf"><button data-f="30" class="${S.out.fps===30?'on':''}">30 fps</button><button data-f="60" class="${S.out.fps===60?'on':''}">60 fps</button></span></label></div></div>
  <div class="card"><h3>${ic('file')}Файл сценария</h3><div class="row"><button class="b" id="gs">${ic('save')}Сохранить сценарий</button><button class="b" id="go">${ic('upload')}Открыть сценарий</button></div>
  <div class="hint">Сценарий сохраняется как файл .json — удобно держать несколько вариантов роликов. Текущая версия ещё и запоминается в браузере автоматически.</div><div id="gm" class="msg-s"></div></div>`;
- $('#gfm').onclick=e=>{const b=e.target.closest('button');if(!b)return;snap();S.design.fmt=b.dataset.v;persist();renderGen();redraw();};
+ $('#gfm').onclick=e=>{const b=e.target.closest('button');if(!b)return;snap();S.design.fmt=b.dataset.v;persist();renderGen();renderDes();redraw();};
  $('#gq').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.out.q=+b.dataset.q;persist();renderGen();updTime();};
  $('#gf').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.out.fps=+b.dataset.f;persist();renderGen();updTime();};
  $('#gs').onclick=()=>saveBlob('loottut-scenario.json',new Blob([JSON.stringify(S,null,1)],{type:'application/json'})).catch(e=>{$('#gm').textContent='Не удалось сохранить: '+(e&&e.message||e);});
