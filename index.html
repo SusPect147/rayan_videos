@@ -6,7 +6,7 @@
 :root[data-theme="dark"]{--bg:#0b0d13;--panel:#141823;--panel2:#1a1f2d;--panel3:#232a3c;--line:#262d41;--fg:#e9ecf5;--mut:#8b93ac;--acc:#3b8fff;--acc2:#9b7dff;--ok:#36c77d;--gold:#f0b63a;--danger:#f0606f;--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:28px}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:28px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-feature-settings:"cv11","ss03"}
 .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .ic .f{fill:currentColor;stroke:none}
 /* верхняя панель */
@@ -149,8 +149,13 @@ input[type=range]{accent-color:var(--acc);width:100%}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast .ic{color:#5fd38d}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* шрифты лежат рядом, в папке fonts — работают без интернета */
+@font-face{font-family:'Roboto';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/roboto-cyrillic.woff2) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:'Roboto';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/roboto-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/inter-cyrillic.woff2) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+</style>
 <script src="gifts.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_canvas.min.js" async></script>
 </head><body>
@@ -190,7 +195,7 @@ input[type=range]{accent-color:var(--acc);width:100%}
       <div class="bar" id="bar" hidden><i id="barI"></i></div>
       <div id="recMsg" class="hint" style="margin-top:8px"></div>
       <div class="row" id="saveRow" hidden style="margin-top:8px"><button class="b p big" id="bSave" data-ic="download">Сохранить видео</button></div>
-      <div class="note" data-ic="info"><span>Видео пишется в реальном времени — пока идёт запись, не сворачивай вкладку.</span></div>
+      <div class="note" data-ic="info"><span>Видео собирается сразу в MP4 (H.264) — подходит для TikTok, Reels и Telegram.</span></div>
       <div class="note" id="netWrap" data-ic="globe"><span id="net"></span></div>
     </div>
     <div class="credit">Реальные NFT Telegram (модели, фоны, узоры): спасибо <a href="https://t.me/GiftChanges" target="_blank" rel="noopener">@GiftChanges</a> за API (api.changes.tg)</div>
@@ -202,7 +207,10 @@ input[type=range]{accent-color:var(--acc);width:100%}
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const FONT='Roboto,Inter,system-ui,-apple-system,"Segoe UI","Noto Sans",sans-serif';
+/* шрифт сообщений: Roboto — как Telegram на Android, Inter — как на iPhone (замена SF Pro), системный — Segoe UI */
+const FONTS={roboto:{n:'Как в Telegram на Android (Roboto)',f:'Roboto'},inter:{n:'Как на iPhone (Inter, похож на SF Pro)',f:'Inter'},system:{n:'Системный шрифт компьютера',f:'system-ui'}};
+const FTAIL=',system-ui,-apple-system,"Segoe UI","Noto Sans",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"';
+let FONT='Roboto'+FTAIL;
 const EMO='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"';
 const API='https://api.changes.tg';
 const enc=encodeURIComponent;
@@ -333,7 +341,7 @@ function statusText(){const s=S.peer.st||defSt();const b='был'+(s.g==null?'(�
   case 'bot':return 'бот';case 'hidden':return '';case 'custom':return s.custom||'';default:return b+' недавно';}}
 function demo(){return{
  peer:{name:'LootTut',status:'был(а) недавно',st:defSt(),avatar:'🧸',avImg:null,avMode:'logo',badge:true,nft:{gift:'Toy Bear',model:'Golden Cub',backdrop:'Onyx Black'}},
- design:{theme:'tg',time:'16:56',date:'15 ноября',confetti:'tg',input:true,fmt:'story',wall:defWall()},
+ design:{theme:'tg',time:'16:56',date:'15 ноября',confetti:'tg',font:'roboto',fsize:22,input:true,fmt:'story',wall:defWall()},
  out:{fps:60,q:2},
  msgs:[
   {id:nid(),from:'me',type:'text',text:'Ты даришь подарки?',pause:0.3},
@@ -460,7 +468,11 @@ function drawWall(c,W,H,t,tl,th){
   c.globalCompositeOperation='source-over';c.globalAlpha=w.alpha*.12;c.fillRect(0,0,W,H);c.restore();}}
 
 /* ---------- сообщения (стиль Telegram Android) ---------- */
-const MF='400 22px ',LH=28;
+let MF='400 22px ',LH=28;
+let fontKey='';
+function applyFont(){const d=S.design||{};const fk=FONTS[d.font]?d.font:'roboto';const fs=Math.max(16,Math.min(30,+d.fsize||22));
+ FONT=FONTS[fk].f+FTAIL;MF='400 '+fs+'px ';LH=Math.round(fs*1.28);
+ if(fontKey!==fk){fontKey=fk;if(document.fonts&&fk!=='system')Promise.all(['400','500','700'].map(w=>document.fonts.load(w+' 22px '+FONTS[fk].f,'АаZz09'))).then(()=>redrawSoon()).catch(()=>{});}}
 const PHONE=new Path2D('M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z');
 const SEND=new Path2D('M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z');
 const CLIP=new Path2D('M16.5 6v11.5a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v10.5a1.5 1.5 0 0 1-3 0V6');
@@ -590,6 +602,7 @@ function layerFor(c){let L=layers.get(c);const w=c.canvas.width,h=c.canvas.heigh
  if(L.cv.width!==w||L.cv.height!==h){L.cv.width=w;L.cv.height=h;}L.c.setTransform(1,0,0,1,0,0);L.c.clearRect(0,0,w,h);L.c.setTransform(c.getTransform());return L.c;}
 
 function draw(c,t,W,H,tl){
+ applyFont();try{c.fontKerning='normal';c.textRendering='optimizeLegibility';}catch(e){}
  W=W||576;H=H||H_();tl=tl||timeline();const th=THEMES[S.design.theme]||THEMES.tg;
  drawWall(c,W,H,t,tl,th);
  const showIn=S.design.input!==false;const ibH=56,iy=H-ibH-14;
@@ -597,7 +610,7 @@ function draw(c,t,W,H,tl){
  const vis=tl.ev.filter(e=>e.ts<=t);
  const typing=tl.ev.find(e=>e.tt<=t&&t<e.ts);
  // сообщения рисуем в отдельный слой, чтобы плавно растворять их под шапкой
- const mc=layerFor(c);
+ const mc=layerFor(c);try{mc.fontKerning='normal';mc.textRendering='optimizeLegibility';}catch(e){}
  mc.save();mc.beginPath();mc.rect(0,top,W,bot-top);mc.clip();
  const items=[{chip:true}].concat(vis.map(e=>({e})));
  const last=vis[vis.length-1];
@@ -984,11 +997,17 @@ function renderDes(){const D=S.design,w=D.wall;
  ${w.kind==='theme'?`<div class="hint">Обычный вертикальный градиент в цветах выбранной темы.</div>`:''}
  </div>
  <div class="card"><h3>${ic('bubble')}Цвета пузырей и шапки</h3><div class="sw small">${Object.entries(THEMES).map(([k,t])=>`<button data-th="${k}" class="${D.theme===k?'on':''}" title="${esc(t.name)}" style="background:linear-gradient(135deg,${t.peer} 0 48%,${t.me} 52%)"><span>${esc(t.name)}</span></button>`).join('')}</div></div>
+ <div class="card"><h3>${ic('text')}Шрифт в видео</h3>
+ <div class="row"><label class="f" style="flex:2">Стиль<select id="dfont">${Object.entries(FONTS).map(([k,v])=>`<option value="${k}" ${(D.font||'roboto')===k?'selected':''}>${esc(v.n)}</option>`).join('')}</select></label>
+  <label class="f">Размер текста: <b id="dfsv">${D.fsize||22}</b> px<input type="range" id="dfs" min="18" max="28" step="1" value="${D.fsize||22}"></label></div>
+ <div class="hint">22 px — как на скриншоте Telegram. Шрифты встроены в программу и одинаково выглядят на любом компьютере.</div></div>
  <div class="card"><h3>${ic('sliders')}Детали чата</h3>
  <div class="row"><label class="f">Время у сообщений<input type="text" id="dt" value="${esc(D.time)}"></label><label class="f">Дата над перепиской<input type="text" id="dd" value="${esc(D.date||'')}" placeholder="Сегодня"></label>
   <label class="f" style="flex:2">${'Конфетти при получении NFT'}<select id="dc">${[['tg','Как в чате Telegram (кружки и полоски)'],['stars','Со звёздами (как при открытии NFT)'],['off','Выключено']].map(([k,l])=>`<option value="${k}" ${(D.confetti||'off')===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
  <label class="c"><input type="checkbox" id="di" ${D.input!==false?'checked':''}> Поле ввода внизу (видно, как набирается текст)</label></div>`;
  const R=()=>{persist();renderDes();redraw();};
+ $('#dfont').onchange=e=>{snap();D.font=e.target.value;R();};
+ $('#dfs').oninput=e=>{D.fsize=+e.target.value;$('#dfsv').textContent=D.fsize;persist();redraw();};$('#dfs').onchange=()=>snap();
  $('#dd').oninput=e=>{snap();D.date=e.target.value;persist();redraw();};$('#di').onchange=e=>{snap();D.input=e.target.checked;persist();redraw();};
  $('#wk').onclick=e=>{const b=e.target.closest('button');if(!b)return;snap();w.kind=b.dataset.k;if(w.kind==='image'&&!w.img)pickFile('image/*',d=>{w.img=d;R();});R();};
  const wp=$('#wp');if(wp)wp.onclick=e=>{const b=e.target.closest('button');if(!b)return;snap();const p=WALLS[+b.dataset.w];w.preset=+b.dataset.w;w.colors=p.c.slice();w.pat=p.p;w.dark=!!p.d;w.scale=p.s||1;if(p.a!=null)w.alpha=p.a;R();};
@@ -1047,31 +1066,96 @@ function assetsReady(){let ok=true;const need=s=>{if(s&&!imgSettled(s)){getImg(s
  const pk=w.kind==='grad'?wallPatKey(w):null;if(pk&&tileFor(pk,'#000',false,w.scale||1)==null)ok=false;
  if(document.fonts&&document.fonts.status!=='loaded')ok=false;
  return ok;}
+/* ---------- MP4: кадры кодируются в H.264 через WebCodecs и упаковываются в .mp4 прямо здесь ----------
+   Кадры рисуются по одному с точным временем, поэтому видео собирается быстрее реального времени
+   и не зависит от того, свёрнута ли вкладка. Если браузер не умеет WebCodecs — старая запись в реальном времени. */
+const AVC_CODECS=['avc1.640034','avc1.640033','avc1.640032','avc1.64002a','avc1.4d0034','avc1.4d0033','avc1.4d0032','avc1.420034','avc1.420033','avc1.420032','avc1.42002a','avc1.42001f'];
+async function pickAvc(w,h,fps,bitrate){
+ if(!window.VideoEncoder||!window.VideoFrame)return null;
+ for(const hw of ['no-preference','prefer-software'])for(const codec of AVC_CODECS){
+  const cfg={codec,width:w,height:h,bitrate,framerate:fps,avc:{format:'avc'},hardwareAcceleration:hw};
+  try{const r=await VideoEncoder.isConfigSupported(cfg);if(r&&r.supported)return cfg;}catch(e){}}
+ return null;}
+function mp4Mux(samples,avcC,w,h,fps){
+ const TSC=90000,delta=Math.round(TSC/fps),N=samples.length;
+ const cat=parts=>{let n=0;parts.forEach(p=>n+=p.length);const o=new Uint8Array(n);let k=0;parts.forEach(p=>{o.set(p,k);k+=p.length;});return o;};
+ const u8=a=>Uint8Array.from(a),u32=n=>u8([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]),u16=n=>u8([(n>>8)&255,n&255]);
+ const str=t=>u8([...t].map(c=>c.charCodeAt(0))),zeros=n=>new Uint8Array(n),full=(v,f)=>u8([v,(f>>16)&255,(f>>8)&255,f&255]);
+ const box=(type,...p)=>{const body=cat(p);return cat([u32(body.length+8),str(type),body]);};
+ const matrix=cat([0x10000,0,0,0,0x10000,0,0,0,0x40000000].map(u32));
+ const durT=N*delta,durMs=Math.round(N*1000/fps);
+ // смещения отображения (если кодер вдруг выдал B-кадры)
+ const offs=samples.map((s,i)=>Math.round(s.ts*TSC/1e6)-i*delta);const hasCtts=offs.some(o=>o!==0);
+ const build=dataOff=>{
+  const stts=box('stts',full(0,0),u32(1),u32(N),u32(delta));
+  const stss=box('stss',full(0,0),u32(samples.filter(s=>s.key).length),...samples.map((s,i)=>s.key?u32(i+1):null).filter(Boolean));
+  const stsc=box('stsc',full(0,0),u32(1),u32(1),u32(N),u32(1));
+  const stsz=box('stsz',full(0,0),u32(0),u32(N),...samples.map(s=>u32(s.data.length)));
+  const stco=box('stco',full(0,0),u32(1),u32(dataOff));
+  const ctts=hasCtts?box('ctts',full(1,0),u32(N),...samples.map((s,i)=>cat([u32(1),u32(offs[i]>>>0)]))):new Uint8Array(0);
+  const avc1=box('avc1',zeros(6),u16(1),zeros(16),u16(w),u16(h),u32(0x480000),u32(0x480000),u32(0),u16(1),zeros(32),u16(0x18),u16(0xffff),box('avcC',avcC));
+  const stbl=box('stbl',box('stsd',full(0,0),u32(1),avc1),stts,ctts,stss,stsc,stsz,stco);
+  const minf=box('minf',box('vmhd',full(0,1),zeros(8)),box('dinf',box('dref',full(0,0),u32(1),box('url ',full(0,1)))),stbl);
+  const mdia=box('mdia',box('mdhd',full(0,0),u32(0),u32(0),u32(TSC),u32(durT),u16(0x55c4),u16(0)),
+   box('hdlr',full(0,0),u32(0),str('vide'),zeros(12),str('LootTut Chat Video'),zeros(1)),minf);
+  const tkhd=box('tkhd',full(0,3),u32(0),u32(0),u32(1),u32(0),u32(durMs),zeros(8),u16(0),u16(0),u16(0),u16(0),matrix,u32(w<<16),u32(h<<16));
+  const mvhd=box('mvhd',full(0,0),u32(0),u32(0),u32(1000),u32(durMs),u32(0x10000),u16(0x100),zeros(10),matrix,zeros(24),u32(2));
+  return box('moov',mvhd,box('trak',tkhd,mdia));};
+ const ftyp=box('ftyp',str('isom'),u32(0x200),str('isom'),str('iso2'),str('avc1'),str('mp41'));
+ let total=0;samples.forEach(s=>total+=s.data.length);
+ const moov=build(0);const moovF=build(ftyp.length+moov.length+8); // moov в начале — видео сразу проигрывается
+ const mdatHead=cat([u32(total+8),str('mdat')]);
+ return new Blob([ftyp,moovF,mdatHead,...samples.map(s=>s.data)],{type:'video/mp4'});}
+async function encodeMp4(onProg){
+ const k=S.out.q,fps=S.out.fps,tl=timeline(),H=H_(),W=576,w=W*k,h=H*k;
+ const cfg=await pickAvc(w,h,fps,k===2?16e6:8e6);if(!cfg)return null;
+ const off=document.createElement('canvas');off.width=w;off.height=h;const c=off.getContext('2d',{alpha:false});
+ const samples=[];let avcC=null,err=null;
+ const enc=new VideoEncoder({output:(ch,meta)=>{const b=new Uint8Array(ch.byteLength);ch.copyTo(b);samples.push({data:b,key:ch.type==='key',ts:ch.timestamp});
+   const d=meta&&meta.decoderConfig&&meta.decoderConfig.description;if(d&&!avcC)avcC=d instanceof ArrayBuffer?new Uint8Array(d.slice(0)):new Uint8Array(d.buffer,d.byteOffset,d.byteLength).slice();},
+  error:e=>{err=e;}});
+ enc.configure(cfg);
+ const N=Math.ceil(tl.total*fps);
+ for(let i=0;i<N;i++){if(err)throw err;
+  c.setTransform(k,0,0,k,0,0);draw(c,i/fps,W,H,tl);
+  const fr=new VideoFrame(off,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+  enc.encode(fr,{keyFrame:i%(fps*2)===0});fr.close();
+  while(enc.encodeQueueSize>3&&!err)await new Promise(r=>setTimeout(r,2));
+  if(i%6===0){onProg(i/N);await new Promise(r=>setTimeout(r,0));}}
+ await enc.flush();enc.close();if(err)throw err;if(!avcC||!samples.length)throw new Error('кодер не вернул данные');
+ onProg(1);return mp4Mux(samples,avcC,w,h,fps);}
+async function recordRealtime(){
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Этот браузер не умеет записывать видео. Открой страницу в Chrome или Edge.');
+ const k=S.out.q,fps=S.out.fps,tl=timeline(),H=H_();
+ const off=document.createElement('canvas');off.width=576*k;off.height=H*k;const c=off.getContext('2d');
+ const types=['video/mp4;codecs=avc1.640034','video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+ const mime=types.find(x=>{try{return MediaRecorder.isTypeSupported(x);}catch(e){return false;}});
+ const stream=off.captureStream(fps);const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:k===2?12e6:6e6}:{});
+ const ext=(rec.mimeType||mime||'').includes('mp4')?'mp4':'webm';
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+ $('#recMsg').textContent='Твой браузер не умеет быстро собирать MP4 — пишу в реальном времени, не сворачивай вкладку…';
+ const done=new Promise(r=>{rec.onstop=r;});
+ c.setTransform(k,0,0,k,0,0);draw(c,0,576,H,tl);rec.start(200);const t0=performance.now();
+ await new Promise(res=>{(function fr(){const t=(performance.now()-t0)/1000;c.setTransform(k,0,0,k,0,0);draw(c,Math.min(t,tl.total),576,H,tl);$('#barI').style.width=Math.min(100,t/tl.total*100)+'%';if(t<tl.total+0.25)requestAnimationFrame(fr);else res();})();});
+ rec.stop();await done;return{blob:new Blob(chunks,{type:ext==='mp4'?'video/mp4':'video/webm'}),ext};}
 let recBlob=null,recExt='mp4',recording=false;
 $('#bRec').onclick=async()=>{
  if(recording)return;
- if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){$('#recMsg').textContent='Этот браузер не умеет записывать видео с холста. Открой страницу в Chrome или Edge.';return;}
- playing=false;setPlay(false);recording=true;$('#bRec').disabled=true;
- $('#recMsg').textContent='Загружаю картинки и анимации NFT…';
+ playing=false;setPlay(false);recording=true;$('#bRec').disabled=true;$('#saveRow').hidden=true;
+ $('#recMsg').textContent='Загружаю картинки, анимации NFT и шрифты…';
  const t1=performance.now();while(!assetsReady()&&performance.now()-t1<12000)await new Promise(r=>setTimeout(r,150));
- const k=S.out.q,fps=S.out.fps,tl=timeline(),H=H_();
- const off=document.createElement('canvas');off.width=576*k;off.height=H*k;const c=off.getContext('2d');
- const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
- const mime=types.find(x=>{try{return MediaRecorder.isTypeSupported(x);}catch(e){return false;}});
- let stream,rec;
- try{stream=off.captureStream(fps);rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:k===2?12e6:6e6}:{});}catch(e){$('#recMsg').textContent='Не удалось начать запись: '+e.message;recording=false;$('#bRec').disabled=false;return;}
- recExt=(rec.mimeType||mime||'').includes('mp4')?'mp4':'webm';
- const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
- $('#saveRow').hidden=true;$('#bar').hidden=false;$('#recMsg').textContent='Идёт запись… не сворачивай вкладку';
- const done=new Promise(r=>{rec.onstop=r;});
- c.setTransform(k,0,0,k,0,0);draw(c,0,576,H,tl);
- rec.start(200);const t0=performance.now();
- await new Promise(res=>{(function fr(){const t=(performance.now()-t0)/1000;c.setTransform(k,0,0,k,0,0);draw(c,Math.min(t,tl.total),576,H,tl);$('#barI').style.width=Math.min(100,t/tl.total*100)+'%';if(t<tl.total+0.25)requestAnimationFrame(fr);else res();})();});
- rec.stop();await done;
- recBlob=new Blob(chunks,{type:recExt==='mp4'?'video/mp4':'video/webm'});recording=false;$('#bRec').disabled=false;$('#bar').hidden=true;
- $('#recMsg').textContent='Готово: '+(recBlob.size/1048576).toFixed(1)+' МБ, формат '+recExt.toUpperCase()+(recExt==='webm'?' (этот браузер не пишет MP4; для TikTok подойдёт и WebM, либо переконвертируй)':'')+'.';
- $('#saveRow').hidden=false;};
-$('#bSave').onclick=async()=>{if(!recBlob)return;try{await saveBlob('loottut-chat.'+recExt,recBlob);$('#recMsg').textContent='Видео сохранено (папка «Загрузки»).';}catch(e){$('#recMsg').textContent='Не удалось сохранить: '+(e&&e.message||e);}};
+ $('#bar').hidden=false;$('#barI').style.width='0%';
+ try{
+  let blob=null;const t0=performance.now();
+  try{$('#recMsg').textContent='Собираю MP4…';blob=await encodeMp4(p=>{$('#barI').style.width=Math.round(p*100)+'%';$('#recMsg').textContent='Собираю MP4… '+Math.round(p*100)+'%';});}
+  catch(e){console.warn('WebCodecs не сработал, переключаюсь на запись в реальном времени',e);blob=null;}
+  if(blob){recBlob=blob;recExt='mp4';}else{const r=await recordRealtime();recBlob=r.blob;recExt=r.ext;}
+  const secs=((performance.now()-t0)/1000).toFixed(1);
+  $('#recMsg').textContent='Готово: '+recExt.toUpperCase()+', '+(576*S.out.q)+'×'+(H_()*S.out.q)+', '+S.out.fps+' fps, '+(recBlob.size/1048576).toFixed(1)+' МБ (собрано за '+secs+' с)'+(recExt==='webm'?'. Этот браузер не умеет MP4 — открой программу в Chrome или Edge, чтобы получить MP4.':'.');
+  $('#saveRow').hidden=false;
+ }catch(e){$('#recMsg').textContent='Не удалось создать видео: '+(e&&e.message||e);}
+ recording=false;$('#bRec').disabled=false;$('#bar').hidden=true;};
+$('#bSave').onclick=async()=>{if(!recBlob)return;try{await saveBlob('loottut-chat.'+recExt,recBlob);$('#recMsg').textContent='Видео сохранено: loottut-chat.'+recExt+' (папка «Загрузки»).';}catch(e){$('#recMsg').textContent='Не удалось сохранить: '+(e&&e.message||e);}};
 
 renderAll();
 T=Math.max(0,TL.total-2.2);redraw();
@@ -1079,7 +1163,7 @@ if(!GIFTS.length)fetch('gifts.json').then(r=>r.json()).then(a=>{setGifts(a);rend
 loadCatalog();
 ['Rare Bird','Toy Bear','Myth Mask','Chill Flame','Liberty Figure'].forEach(n=>ensureGift(n));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
-if(document.fonts&&document.fonts.load)Promise.all(['400','500','700'].map(w=>document.fonts.load(w+' 20px Roboto','АаZz'))).then(redraw).catch(()=>{});
+if(document.fonts&&document.fonts.load)Promise.all(['Roboto','Inter'].flatMap(f=>['400','500','600','700'].map(w=>document.fonts.load(w+' 20px '+f,'АаZz09')))).then(redraw).catch(()=>{});
 window.addEventListener('load',redrawSoon);
 })();
 </script>
