@@ -343,7 +343,7 @@ function statusText(){const s=S.peer.st||defSt();const b='был'+(s.g==null?'(�
   case 'bot':return 'бот';case 'hidden':return '';case 'custom':return s.custom||'';default:return b+' недавно';}}
 function demo(){return{
  peer:{name:'LootTut',status:'был(а) недавно',st:defSt(),avatar:'🧸',avImg:null,avMode:'logo',badge:true,nft:{gift:'Toy Bear',model:'Golden Cub',backdrop:'Onyx Black'}},
- design:{theme:'tg',time:'16:56',date:'15 ноября',confetti:'tg',font:'roboto',fsize:22,input:true,fmt:'story',wall:defWall()},
+ design:{theme:'tg',ui:'android',time:'16:56',date:'15 ноября',confetti:'tg',font:'roboto',fsize:22,input:true,fmt:'story',wall:defWall()},
  out:{fps:60,q:2},
  msgs:[
   {id:nid(),from:'me',type:'text',text:'Ты даришь подарки?',pause:0.3},
@@ -456,7 +456,7 @@ function drawWall(c,W,H,t,tl,th){
  if(w.kind==='nft'){const B=bdOf(w.nft);const gr=c.createRadialGradient(W/2,H*.45,10,W/2,H*.45,Math.max(W,H)*.72);gr.addColorStop(0,B.c);gr.addColorStop(1,B.e);c.fillStyle=gr;c.fillRect(0,0,W,H);
   const tile=w.nft.symbol?tileFor('sym:|'+w.nft.gift+'|'+w.nft.symbol,B.p,true):null;
   if(tile&&tile!=='none'){c.save();c.globalAlpha=Math.min(1,w.alpha*1.1);c.fillStyle=patOf(c,tile);c.fillRect(0,0,W,H);c.restore();}return;}
- if(w.kind==='theme'){const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,th.bg[0]);bg.addColorStop(1,th.bg[1]);c.fillStyle=bg;c.fillRect(0,0,W,H);}
+ if(w.kind==='theme'){const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,th.bg[0]);bg.addColorStop(1,th.bg[1]);c.fillStyle=bg;c.fillRect(0,0,W,H);return;} // «Простой» — чистый градиент без узора
  else{const g=freeform(w.colors&&w.colors.length?w.colors:WALLS[1].c,wallPhase(t,tl),W,H);c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(g,0,0,W,H);c.restore();}
  const pk=wallPatKey(w);const tile=pk?tileFor(pk,'#000',false,w.scale||1):null;const hasTile=tile&&tile!=='none';
  if(w.dark&&w.kind==='grad'){
@@ -505,6 +505,12 @@ function measure(c,m,W){
  return{w:Math.min(maxB,Math.max(w,80)),h:lines.length*LH+20+extra,lines,extra};}
 
 function bubble(c,x,y,w,h,isMe,th,tail){
+ if(S.design.ui==='ios'){ // пузырь как в Telegram на iPhone: крупнее скругление, хвостик-завиток
+  const r=22,rs=tail?4:r;c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,isMe?rs:r);c.arcTo(x,y+h,x,y,isMe?r:rs);c.arcTo(x,y,x+w,y,r);c.closePath();
+  c.fillStyle=isMe?th.me:th.peer;c.fill();if(!tail)return;
+  c.beginPath();if(isMe){c.moveTo(x+w-6,y+h-18);c.quadraticCurveTo(x+w-2,y+h-2,x+w+10,y+h);c.quadraticCurveTo(x+w-8,y+h+1,x+w-18,y+h-4);}
+  else{c.moveTo(x+6,y+h-18);c.quadraticCurveTo(x+2,y+h-2,x-10,y+h);c.quadraticCurveTo(x+8,y+h+1,x+18,y+h-4);}
+  c.closePath();c.fill();return;}
  const r=19,rs=tail?5:r;
  c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,isMe?rs:r);c.arcTo(x,y+h,x,y,isMe?r:rs);c.arcTo(x,y,x+w,y,r);c.closePath();
  c.fillStyle=isMe?th.me:th.peer;c.fill();
@@ -632,54 +638,93 @@ function draw(c,t,W,H,tl){
   const gap=!prev?0:(prev.chip||ms[i].chip)?14:(prev.e.m.type==='gift'||ms[i].e.m.type==='gift')?14:prev.e.m.from===ms[i].e.m.from?6:12;yy-=gap;}
  for(let i=0;i<ms.length;i++){const it=ms[i];
   if(pos[i]+it.h<top-10)continue;
-  if(it.chip){const label=S.design.date||'Сегодня';mc.font='500 18px '+FONT;const w=mc.measureText(label).width+30;mc.fillStyle=th.chip;rr(mc,(W-w)/2,pos[i],w,34,17);mc.fill();mc.fillStyle=th.chipT;mc.textAlign='center';mc.textBaseline='alphabetic';mc.fillText(label,W/2,pos[i]+23);mc.textAlign='left';continue;}
+  if(it.chip){const label=S.design.date||'Сегодня';mc.font=(S.design.ui==='ios'?'600':'500')+' 18px '+FONT;const w=mc.measureText(label).width+30;mc.fillStyle=th.chip;rr(mc,(W-w)/2,pos[i],w,34,17);mc.fill();mc.fillStyle=th.chipT;mc.textAlign='center';mc.textBaseline='alphabetic';mc.fillText(label,W/2,pos[i]+23);mc.textAlign='left';continue;}
   const isLast=i===ms.length-1;const a=isLast&&slide>0?1-slide:1;
   paint(mc,it.e.m,it.me,pos[i],Math.max(0,Math.min(1,a*1.3)),W,th,t-Math.max(0,it.e.ts));}
  mc.restore();
  mc.save();mc.globalCompositeOperation='destination-out';const fg=mc.createLinearGradient(0,top,0,top+56);fg.addColorStop(0,'rgba(0,0,0,1)');fg.addColorStop(1,'rgba(0,0,0,0)');mc.fillStyle=fg;mc.fillRect(0,top,W,56);mc.restore();
  c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(mc.canvas,0,0);c.restore();
  const sh=()=>{c.shadowColor='rgba(0,0,0,.10)';c.shadowBlur=12;c.shadowOffsetY=2;};
- // шапка: «назад», плашка с аватаром и именем, плашка со звонком и меню
- c.save();sh();c.fillStyle=th.pill;c.beginPath();c.arc(45,54,31,0,Math.PI*2);c.fill();c.restore();
- c.strokeStyle=th.pillT;c.lineWidth=2.8;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(57,54);c.lineTo(33,54);c.moveTo(44,43);c.lineTo(33,54);c.lineTo(44,65);c.stroke();
- const rpW=112,rpX=W-12-rpW;
- c.save();sh();c.fillStyle=th.pill;rr(c,rpX,23,rpW,62,31);c.fill();c.restore();
- c.save();c.translate(rpX+40,54);c.scale(1.15,1.15);c.translate(-12,-12);c.fillStyle=th.pillT;c.fill(PHONE);c.restore();
- c.fillStyle=th.pillT;[-8,0,8].forEach(d=>{c.beginPath();c.arc(rpX+82,54+d,2.6,0,Math.PI*2);c.fill();});
- const npX=86,npW=rpX-10-npX;
- c.save();sh();c.fillStyle=th.pill;rr(c,npX,23,npW,62,31);c.fill();c.restore();
- avatar(c,npX+35,54,26,S.peer);
- const tx=npX+72;
- c.save();c.beginPath();c.rect(tx,23,npW-72-18,62);c.clip();
- const nm=S.peer.name||'';c.font='500 22px '+FONT;const nw=c.measureText(nm).width;const bs=26;
+ const ios=S.design.ui==='ios';
  // статус: «в сети» синим, действие собеседника («печатает» с прыгающими точками), иначе выбранный «был(а) …»
  const ps=S.peer.st||defSt();const oa=onlineAt(t,stEvents(tl));let st,blue=false;
  if(ps.mode==='bot')st='бот';else if(oa.on){st='в сети';blue=true;}else st=oa.changed?offText():statusText();
  let act=null;if(typing&&typing.m.from==='peer'&&ps.typing!==false)act=typing.m.type==='photo'?'отправляет фото':typing.m.type==='gift'?null:'печатает';
- const hasSt=!!(act||st);const ny=hasSt?48:62,nc=ny-8;
- c.fillStyle=th.pillT;c.textAlign='left';c.textBaseline='alphabetic';c.fillText(nm,tx,ny);
- if(S.peer.badge){const bi=modelImg(S.peer.nft,128);const bx=tx+nw+6;if(bi)c.drawImage(bi,bx,nc-bs/2,bs,bs);else{c.font=(bs-4)+'px '+EMO+','+FONT;c.textBaseline='middle';c.fillText('🧸',bx,nc);c.textBaseline='alphabetic';}}
- c.font='400 17px '+FONT;
- if(act){c.fillStyle=th.me;for(let k=0;k<3;k++){const ph=((t*1000/250)-k*0.55)%3;const sc=ph>=0&&ph<1?1+0.45*Math.sin(ph*Math.PI):1;c.beginPath();c.arc(tx+3+k*7,66,2.3*sc,0,Math.PI*2);c.fill();}c.fillText(act,tx+25,72);}
- else if(st){c.fillStyle=blue?th.me:th.sub;c.fillText(st,tx,72);}
- c.restore();
+ const nm=S.peer.name||'';const bs=26;
+ const badge=(bx,cy)=>{if(!S.peer.badge)return;const bi=modelImg(S.peer.nft,128);if(bi)c.drawImage(bi,bx,cy-bs/2,bs,bs);else{c.font=(bs-4)+'px '+EMO+','+FONT;c.textBaseline='middle';c.fillText('🧸',bx,cy);c.textBaseline='alphabetic';}};
+ const dots=(x,y,col)=>{c.fillStyle=col;for(let k=0;k<3;k++){const ph=((t*1000/250)-k*0.55)%3;const sc=ph>=0&&ph<1?1+0.45*Math.sin(ph*Math.PI):1;c.beginPath();c.arc(x+k*7,y,2.3*sc,0,Math.PI*2);c.fill();}};
+ const IOSB=th.online||'#3478f6';
+ if(ios){
+  // шапка iPhone: «назад» слева, плашка с именем и статусом ровно по центру, аватар справа
+  c.save();sh();c.fillStyle=th.pill;c.beginPath();c.arc(50,56,31,0,Math.PI*2);c.fill();c.restore();
+  c.strokeStyle=th.pillT;c.lineWidth=3;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(55,42);c.lineTo(41,56);c.lineTo(55,70);c.stroke();
+  c.save();sh();c.fillStyle=th.pill;c.beginPath();c.arc(W-50,56,33,0,Math.PI*2);c.fill();c.restore();
+  avatar(c,W-50,56,31,S.peer);
+  c.font='600 23px '+FONT;const nw=c.measureText(nm).width;const tot=nw+(S.peer.badge?bs+6:0);
+  const stT=act||st||'';c.font='400 16px '+FONT;const sw=c.measureText(stT).width+(act?24:0);
+  const pw=Math.min(W-2*92,Math.max(230,Math.max(tot,sw)+64)),px=(W-pw)/2;
+  c.save();sh();c.fillStyle=th.pill;rr(c,px,25,pw,62,31);c.fill();c.restore();
+  c.save();rr(c,px,25,pw,62,31);c.clip();
+  const ny=stT?52:64;c.font='600 23px '+FONT;c.fillStyle=th.pillT;c.textAlign='left';c.textBaseline='alphabetic';const nx=W/2-tot/2;c.fillText(nm,nx,ny);badge(nx+nw+6,ny-8);
+  c.font='400 16px '+FONT;
+  if(act){const tw=c.measureText(act).width;const x0=W/2-(tw+24)/2;c.fillStyle=IOSB;c.fillText(act,x0,75);dots(x0+tw+6,70,IOSB);}
+  else if(st){c.fillStyle=blue?IOSB:th.sub;c.textAlign='center';c.fillText(st,W/2,75);}
+  c.restore();c.textAlign='left';
+ }else{
+  // шапка Android: «назад», плашка с аватаром и именем, плашка со звонком и меню
+  c.save();sh();c.fillStyle=th.pill;c.beginPath();c.arc(45,54,31,0,Math.PI*2);c.fill();c.restore();
+  c.strokeStyle=th.pillT;c.lineWidth=2.8;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(57,54);c.lineTo(33,54);c.moveTo(44,43);c.lineTo(33,54);c.lineTo(44,65);c.stroke();
+  const rpW=112,rpX=W-12-rpW;
+  c.save();sh();c.fillStyle=th.pill;rr(c,rpX,23,rpW,62,31);c.fill();c.restore();
+  c.save();c.translate(rpX+40,54);c.scale(1.15,1.15);c.translate(-12,-12);c.fillStyle=th.pillT;c.fill(PHONE);c.restore();
+  c.fillStyle=th.pillT;[-8,0,8].forEach(d=>{c.beginPath();c.arc(rpX+82,54+d,2.6,0,Math.PI*2);c.fill();});
+  const npX=86,npW=rpX-10-npX;
+  c.save();sh();c.fillStyle=th.pill;rr(c,npX,23,npW,62,31);c.fill();c.restore();
+  avatar(c,npX+35,54,26,S.peer);
+  const tx=npX+72;
+  c.save();c.beginPath();c.rect(tx,23,npW-72-18,62);c.clip();
+  c.font='500 22px '+FONT;const nw=c.measureText(nm).width;
+  const hasSt=!!(act||st);const ny=hasSt?48:62;
+  c.fillStyle=th.pillT;c.textAlign='left';c.textBaseline='alphabetic';c.fillText(nm,tx,ny);badge(tx+nw+6,ny-8);
+  c.font='400 17px '+FONT;
+  if(act){dots(tx+3,66,th.me);c.fillStyle=th.me;c.fillText(act,tx+25,72);}
+  else if(st){c.fillStyle=blue?th.me:th.sub;c.fillText(st,tx,72);}
+  c.restore();
+ }
  // поле ввода
  if(showIn){
-  const ix=12,iw=W-12-ix-56-10,ey=iy+ibH/2;
-  c.save();sh();c.fillStyle=th.bar;rr(c,ix,iy,iw,ibH,28);c.fill();c.restore();
-  const ex=ix+30;c.strokeStyle=th.barT;c.lineWidth=2.1;c.lineCap='round';c.beginPath();c.arc(ex,ey,11,0,Math.PI*2);c.stroke();
-  c.beginPath();c.arc(ex,ey+1,5.5,0.18*Math.PI,0.82*Math.PI);c.stroke();c.fillStyle=th.barT;[-4,4].forEach(d=>{c.beginPath();c.arc(ex+d,ey-3.5,1.6,0,Math.PI*2);c.fill();});
-  c.save();c.translate(ix+iw-30,ey);c.rotate(Math.PI/4);c.scale(1.05,1.05);c.translate(-12,-12);c.strokeStyle=th.barT;c.lineWidth=2;c.stroke(CLIP);c.restore();
-  let typed='';const fx=ix+56,fw=iw-56-56;
+  const ey=iy+ibH/2;let typed='';
   if(typing&&typing.m.from==='me'&&typing.m.type==='text'){const n=Math.floor((typing.m.text||'').length*Math.min(1,(t-typing.tt)/Math.max(.1,typing.typ*0.92)));typed=(typing.m.text||'').slice(0,n);}
-  const ifs=FS-1,ch=Math.round(ifs*1.2);c.font='400 '+ifs+'px '+FONT;c.textBaseline='middle';c.textAlign='left'; // в Telegram текст в поле ввода того же размера, что и в сообщениях
-  if(typed){c.fillStyle=th.pillT;let tt=typed;while(c.measureText(tt).width>fw&&tt.length>1)tt=tt.slice(1);c.fillText(tt,fx,ey+1);
-   if(Math.floor(t*2.2)%2===0){const w=c.measureText(tt).width;c.fillStyle=th.me;c.fillRect(fx+w+2,ey-ch/2,2.2,ch);}}
-  else{c.fillStyle=th.barT;c.fillText('Сообщение',fx,ey+1);if(typing&&typing.m.from==='me'&&Math.floor(t*2.2)%2===0){c.fillStyle=th.me;c.fillRect(fx-2,ey-ch/2,2.2,ch);}}
-  const sx=W-12-28,sy=ey;const sending=typing&&typing.m.from==='me';
-  c.save();sh();c.fillStyle=sending?th.me:th.bar;c.beginPath();c.arc(sx,sy,28,0,Math.PI*2);c.fill();c.restore();
-  if(sending){c.save();c.translate(sx+1,sy);c.translate(-12,-12);c.fillStyle='#fff';c.fill(SEND);c.restore();}
-  else{c.fillStyle=th.barT;rr(c,sx-5,sy-12,10,17,5);c.fill();c.strokeStyle=th.barT;c.lineWidth=2.2;c.beginPath();c.arc(sx,sy-2,9.5,0.12*Math.PI,0.88*Math.PI);c.stroke();c.beginPath();c.moveTo(sx,sy+8);c.lineTo(sx,sy+12);c.stroke();}
+  const sending=typing&&typing.m.from==='me';
+  const ifs=FS-1,ch=Math.round(ifs*1.2); // в Telegram текст в поле ввода того же размера, что и в сообщениях
+  const field=(fx,fw)=>{c.font='400 '+ifs+'px '+FONT;c.textBaseline='middle';c.textAlign='left';
+   if(typed){c.fillStyle=th.pillT;let tt=typed;while(c.measureText(tt).width>fw&&tt.length>1)tt=tt.slice(1);c.fillText(tt,fx,ey+1);
+    if(Math.floor(t*2.2)%2===0){const w=c.measureText(tt).width;c.fillStyle=ios?IOSB:th.me;c.fillRect(fx+w+2,ey-ch/2,2.2,ch);}}
+   else{c.fillStyle=th.barT;c.fillText('Сообщение',fx,ey+1);if(sending&&Math.floor(t*2.2)%2===0){c.fillStyle=ios?IOSB:th.me;c.fillRect(fx-3,ey-ch/2,2.2,ch);}}};
+  if(ios){
+   // нижнее меню iPhone: скрепка в круге, поле со значком стикеров, микрофон в круге
+   const r0=29,ax=12+r0,fx0=12+2*r0+10,fw0=W-2*fx0,sx=W-12-r0;
+   c.save();sh();c.fillStyle=th.bar;c.beginPath();c.arc(ax,ey,r0,0,Math.PI*2);c.fill();c.restore();
+   c.save();c.translate(ax,ey);c.rotate(Math.PI/4);c.scale(1.3,1.3);c.translate(-12,-12);c.strokeStyle=th.barT;c.lineWidth=1.8;c.lineCap='round';c.stroke(CLIP);c.restore();
+   c.save();sh();c.fillStyle=th.bar;rr(c,fx0,iy,fw0,ibH,ibH/2);c.fill();c.restore();
+   const kx=fx0+fw0-32;c.strokeStyle=th.barT;c.lineWidth=2.2;c.lineCap='round';c.beginPath();c.arc(kx,ey,12,0,Math.PI*2);c.stroke();
+   c.beginPath();c.moveTo(kx,ey-12);c.lineTo(kx,ey);c.lineTo(kx+12,ey);c.stroke();
+   field(fx0+22,fw0-80);
+   c.save();sh();c.fillStyle=sending?IOSB:th.bar;c.beginPath();c.arc(sx,ey,r0,0,Math.PI*2);c.fill();c.restore();
+   if(sending){c.strokeStyle='#fff';c.lineWidth=3;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(sx,ey+10);c.lineTo(sx,ey-10);c.moveTo(sx-8,ey-2);c.lineTo(sx,ey-10);c.lineTo(sx+8,ey-2);c.stroke();}
+   else{c.strokeStyle=th.barT;c.lineWidth=2.2;c.lineCap='round';rr(c,sx-6,ey-15,12,19,6);c.stroke();c.beginPath();c.arc(sx,ey-3,10.5,0.12*Math.PI,0.88*Math.PI);c.stroke();c.beginPath();c.moveTo(sx,ey+8);c.lineTo(sx,ey+13);c.moveTo(sx-5,ey+13);c.lineTo(sx+5,ey+13);c.stroke();}
+  }else{
+   const ix=12,iw=W-12-ix-56-10;
+   c.save();sh();c.fillStyle=th.bar;rr(c,ix,iy,iw,ibH,28);c.fill();c.restore();
+   const ex=ix+30;c.strokeStyle=th.barT;c.lineWidth=2.1;c.lineCap='round';c.beginPath();c.arc(ex,ey,11,0,Math.PI*2);c.stroke();
+   c.beginPath();c.arc(ex,ey+1,5.5,0.18*Math.PI,0.82*Math.PI);c.stroke();c.fillStyle=th.barT;[-4,4].forEach(d=>{c.beginPath();c.arc(ex+d,ey-3.5,1.6,0,Math.PI*2);c.fill();});
+   c.save();c.translate(ix+iw-30,ey);c.rotate(Math.PI/4);c.scale(1.05,1.05);c.translate(-12,-12);c.strokeStyle=th.barT;c.lineWidth=2;c.stroke(CLIP);c.restore();
+   field(ix+56,iw-56-56);
+   const sx=W-12-28,sy=ey;
+   c.save();sh();c.fillStyle=sending?th.me:th.bar;c.beginPath();c.arc(sx,sy,28,0,Math.PI*2);c.fill();c.restore();
+   if(sending){c.save();c.translate(sx+1,sy);c.translate(-12,-12);c.fillStyle='#fff';c.fill(SEND);c.restore();}
+   else{c.fillStyle=th.barT;rr(c,sx-5,sy-12,10,17,5);c.fill();c.strokeStyle=th.barT;c.lineWidth=2.2;c.beginPath();c.arc(sx,sy-2,9.5,0.12*Math.PI,0.88*Math.PI);c.stroke();c.beginPath();c.moveTo(sx,sy+8);c.lineTo(sx,sy+12);c.stroke();}
+  }
  }
  c.textBaseline='alphabetic';
  drawConfetti(c,t,W,H,tl);
@@ -988,7 +1033,10 @@ function renderPeer(){const P=S.peer;const mode=P.avMode||'nft';
 
 function renderDes(){const D=S.design,w=D.wall;
  const grad=c=>`linear-gradient(135deg,${c[0]},${c[1]} 40%,${c[2]||c[1]} 65%,${c[3]||c[0]})`;
- $('#p-des').innerHTML=`<div class="card"><h3>${ic('palette')}Фон чата</h3>
+ $('#p-des').innerHTML=`<div class="card"><h3>${ic('bubble')}Стиль Telegram</h3>
+ <div class="seg" id="dui" style="margin-bottom:8px">${[['android','Android'],['ios','iPhone']].map(([k,l])=>`<button data-v="${k}" class="${(D.ui||'android')===k?'on':''}">${l}</button>`).join('')}</div>
+ <div class="hint">${(D.ui||'android')==='ios'?'iPhone: имя и статус по центру, аватар справа, снизу скрепка, поле со стикерами и микрофон в круглых кнопках. Шрифт переключается на Inter (похож на шрифт iPhone).':'Android: аватар и имя слева, справа звонок и меню, снизу поле со смайликом и скрепкой. Шрифт — Roboto, как в Telegram на Android.'}</div></div>
+ <div class="card"><h3>${ic('palette')}Фон чата</h3>
  <div class="seg" id="wk" style="margin-bottom:12px">${[['grad','Градиент с узором'],['nft','NFT-фон'],['image','Своя картинка'],['theme','Простой']].map(([k,l])=>`<button data-k="${k}" class="${w.kind===k?'on':''}">${l}</button>`).join('')}</div>
  ${w.kind==='grad'?`<div class="sw" id="wp">${WALLS.map((p,i)=>`<button data-w="${i}" class="${w.preset===i?'on':''}" style="background:${p.d?'radial-gradient(circle at 30% 30%,'+p.c[0]+'aa,#000 70%)':grad(p.c)}"><span>${p.d?ic('moon'):''}${esc(p.n)}</span></button>`).join('')}</div>
   <div class="row" style="margin-top:12px">${[0,1,2,3].map(k=>`<label class="f" style="min-width:60px">Цвет ${k+1}<input type="color" data-wc="${k}" value="${esc(w.colors[k]||'#ffffff')}"></label>`).join('')}</div>
@@ -1013,6 +1061,7 @@ function renderDes(){const D=S.design,w=D.wall;
   <label class="f" style="flex:2">${'Конфетти при получении NFT'}<select id="dc">${[['tg','Как в чате Telegram (кружки и полоски)'],['stars','Со звёздами (как при открытии NFT)'],['off','Выключено']].map(([k,l])=>`<option value="${k}" ${(D.confetti||'off')===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
  <label class="c"><input type="checkbox" id="di" ${D.input!==false?'checked':''}> Поле ввода внизу (видно, как набирается текст)</label></div>`;
  const R=()=>{persist();renderDes();redraw();};
+ $('#dui').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===(D.ui||'android'))return;snap();D.ui=b.dataset.v;D.font=D.ui==='ios'?'inter':'roboto';R();};
  $('#dcs').onchange=e=>{snap();D.cardScale=e.target.value;R();};
  $('#dfont').onchange=e=>{snap();D.font=e.target.value;R();};
  $('#dfs').oninput=e=>{D.fsize=+e.target.value;$('#dfsv').textContent=D.fsize;persist();redraw();};$('#dfs').onchange=()=>snap();
